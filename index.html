@@ -1,0 +1,455 @@
+<!--
+=========================================
+DÉVELOPPÉ PAR : QantIA Services
+DIVISION : Ingénierie de Code & Débogage Haute Précision
+PROPRIÉTÉ : Tous droits réservés. Code propriétaire.
+=========================================
+-->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculatrice de Facturation QantIA</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d9e2ec;
+      --primary: #1f3b73;
+      --primary-hover: #172c56;
+      --accent: #3b82f6;
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Inter", "Roboto", Arial, sans-serif;
+      background: linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 32px;
+    }
+
+    .title {
+      margin: 0 0 24px;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-align: center;
+      letter-spacing: 0.2px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field-error {
+      min-height: 16px;
+      margin-top: -2px;
+      font-size: 0.82rem;
+      color: #b42318;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .field-error.visible {
+      opacity: 1;
+    }
+
+    .tax-grid {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      color: var(--text);
+      background-color: #fbfdff;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input[type="number"]::placeholder {
+      color: #9aa6b2;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .btn-calculate {
+      margin-top: 6px;
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--primary);
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+
+    .btn-calculate:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-calculate:active {
+      transform: translateY(1px);
+    }
+
+    .btn-calculate.is-calculated {
+      background: #0f766e;
+      box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.2);
+    }
+
+    .btn-calculate.is-invalid {
+      background: #991b1b;
+      box-shadow: 0 0 0 4px rgba(153, 27, 27, 0.2);
+    }
+
+    .results {
+      margin-top: 28px;
+      border-top: 1px solid #e5edf5;
+      padding-top: 20px;
+    }
+
+    .results-title {
+      margin: 0 0 14px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #0f274f;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #edf2f7;
+      font-size: 0.98rem;
+    }
+
+    .result-row:last-child {
+      border-bottom: none;
+      padding-top: 14px;
+      margin-top: 2px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .result-label {
+      color: #334155;
+    }
+
+    .result-value {
+      font-variant-numeric: tabular-nums;
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    @media (max-width: 480px) {
+      .calculator {
+        padding: 24px 18px;
+      }
+
+      .tax-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .title {
+        font-size: 1.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="Module Calculatrice de Taxes et Rabais">
+    <h1 class="title">Calculatrice de Facturation QantIA</h1>
+
+    <section class="form-grid" aria-label="Formulaire de calcul">
+      <div class="field">
+        <label for="montant-initial">Montant initial ($)</label>
+        <input
+          type="number"
+          id="montant-initial"
+          name="montant-initial"
+          placeholder="Ex. 1000"
+          min="0"
+          step="0.01"
+        >
+        <small id="error-montant-initial" class="field-error" aria-live="polite"></small>
+      </div>
+
+      <div class="field">
+        <label for="rabais">Rabais (%)</label>
+        <input
+          type="number"
+          id="rabais"
+          name="rabais"
+          placeholder="Ex. 10"
+          min="0"
+          max="100"
+          step="0.01"
+        >
+        <small id="error-rabais" class="field-error" aria-live="polite"></small>
+      </div>
+
+      <div class="field">
+        <label for="taxe-1-nom">Nom de la taxe 1 et %</label>
+        <div class="tax-grid">
+          <input
+            type="text"
+            id="taxe-1-nom"
+            name="taxe-1-nom"
+            placeholder="Ex. Taxe d'État"
+          >
+          <input
+            type="number"
+            id="taxe-1-taux"
+            name="taxe-1-taux"
+            placeholder="Ex. 5"
+            min="0"
+            step="0.01"
+          >
+        </div>
+        <small id="error-taxe-1-taux" class="field-error" aria-live="polite"></small>
+      </div>
+
+      <div class="field">
+        <label for="taxe-2-nom">Nom de la taxe 2 et %</label>
+        <div class="tax-grid">
+          <input
+            type="text"
+            id="taxe-2-nom"
+            name="taxe-2-nom"
+            placeholder="Ex. Taxe locale"
+          >
+          <input
+            type="number"
+            id="taxe-2-taux"
+            name="taxe-2-taux"
+            placeholder="Ex. 9.975"
+            min="0"
+            step="0.01"
+          >
+        </div>
+        <small id="error-taxe-2-taux" class="field-error" aria-live="polite"></small>
+      </div>
+
+      <button type="button" class="btn-calculate">Calculer</button>
+    </section>
+
+    <section class="results" aria-label="Résultats">
+      <h2 class="results-title">Résultats</h2>
+
+      <div class="result-row">
+        <span class="result-label">Sous-total</span>
+        <span class="result-value" id="result-sous-total">0.00 $</span>
+      </div>
+
+      <div class="result-row">
+        <span class="result-label" id="result-label-taxe-1">Taxe 1 (0%)</span>
+        <span class="result-value" id="result-tps">0.00 $</span>
+      </div>
+
+      <div class="result-row">
+        <span class="result-label" id="result-label-taxe-2">Taxe 2 (0%)</span>
+        <span class="result-value" id="result-tvq">0.00 $</span>
+      </div>
+
+      <div class="result-row">
+        <span class="result-label">Total Final</span>
+        <span class="result-value" id="result-total">0.00 $</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      /*
+      =========================================
+      DÉVELOPPÉ PAR : QantIA Services
+      DIVISION : Ingénierie de Code & Débogage Haute Précision
+      PROPRIÉTÉ : Tous droits réservés. Code propriétaire.
+      =========================================
+      */
+
+      var inputMontant = document.getElementById("montant-initial");
+      var inputRabais = document.getElementById("rabais");
+      var inputTaxe1Nom = document.getElementById("taxe-1-nom");
+      var inputTaxe1Taux = document.getElementById("taxe-1-taux");
+      var inputTaxe2Nom = document.getElementById("taxe-2-nom");
+      var inputTaxe2Taux = document.getElementById("taxe-2-taux");
+      var boutonCalculer = document.querySelector(".btn-calculate");
+      var errorMontant = document.getElementById("error-montant-initial");
+      var errorRabais = document.getElementById("error-rabais");
+      var errorTaxe1 = document.getElementById("error-taxe-1-taux");
+      var errorTaxe2 = document.getElementById("error-taxe-2-taux");
+
+      var resultSousTotal = document.getElementById("result-sous-total");
+      var resultTps = document.getElementById("result-tps");
+      var resultTvq = document.getElementById("result-tvq");
+      var resultTotal = document.getElementById("result-total");
+      var resultLabelTaxe1 = document.getElementById("result-label-taxe-1");
+      var resultLabelTaxe2 = document.getElementById("result-label-taxe-2");
+
+      function toCurrency(value) {
+        return value.toFixed(2) + " $";
+      }
+
+      function normalizeRate(value) {
+        var parsed = parseFloat(value);
+        if (isNaN(parsed) || parsed < 0) {
+          return 0;
+        }
+        return parsed;
+      }
+
+      function sanitizeNumericInput(value) {
+        return value.replace(/[^0-9.]/g, "");
+      }
+
+      function setFieldError(fieldNode, message) {
+        fieldNode.textContent = message || "";
+        fieldNode.classList.toggle("visible", Boolean(message));
+      }
+
+      function resetErrors() {
+        setFieldError(errorMontant, "");
+        setFieldError(errorRabais, "");
+        setFieldError(errorTaxe1, "");
+        setFieldError(errorTaxe2, "");
+      }
+
+      function validateFields() {
+        var hasError = false;
+        var montantRaw = inputMontant.value.trim();
+        var rabaisRaw = inputRabais.value.trim();
+        var taxe1Raw = inputTaxe1Taux.value.trim();
+        var taxe2Raw = inputTaxe2Taux.value.trim();
+
+        if (montantRaw !== "" && isNaN(parseFloat(montantRaw))) {
+          setFieldError(errorMontant, "Montant invalide.");
+          hasError = true;
+        }
+
+        if (rabaisRaw !== "") {
+          var rabaisValue = parseFloat(rabaisRaw);
+          if (isNaN(rabaisValue)) {
+            setFieldError(errorRabais, "Rabais invalide.");
+            hasError = true;
+          } else if (rabaisValue > 100) {
+            setFieldError(errorRabais, "Le rabais doit être <= 100%.");
+            hasError = true;
+          }
+        }
+
+        if (taxe1Raw !== "" && isNaN(parseFloat(taxe1Raw))) {
+          setFieldError(errorTaxe1, "Taxe 1: pourcentage invalide.");
+          hasError = true;
+        }
+
+        if (taxe2Raw !== "" && isNaN(parseFloat(taxe2Raw))) {
+          setFieldError(errorTaxe2, "Taxe 2: pourcentage invalide.");
+          hasError = true;
+        }
+
+        return !hasError;
+      }
+
+      function buildTaxLabel(name, rate, fallbackName) {
+        var trimmedName = (name || "").trim();
+        var safeName = trimmedName !== "" ? trimmedName : fallbackName;
+        return safeName + " (" + rate.toFixed(2) + "%)";
+      }
+
+      function flashInvalidButton() {
+        boutonCalculer.classList.add("is-invalid");
+        setTimeout(function () {
+          boutonCalculer.classList.remove("is-invalid");
+        }, 500);
+      }
+
+      [inputMontant, inputRabais, inputTaxe1Taux, inputTaxe2Taux].forEach(function (inputNode) {
+        inputNode.addEventListener("input", function () {
+          var cleaned = sanitizeNumericInput(inputNode.value);
+          if (cleaned !== inputNode.value) {
+            inputNode.value = cleaned;
+          }
+        });
+      });
+
+      boutonCalculer.addEventListener("click", function () {
+        resetErrors();
+        if (!validateFields()) {
+          flashInvalidButton();
+          return;
+        }
+
+        var montantInitial = parseFloat(inputMontant.value) || 0;
+        var rabaisPourcentage = normalizeRate(inputRabais.value);
+        var taxe1Rate = normalizeRate(inputTaxe1Taux.value);
+        var taxe2Rate = normalizeRate(inputTaxe2Taux.value);
+
+        var sousTotal = montantInitial - (montantInitial * (rabaisPourcentage / 100));
+        var taxe1Montant = sousTotal * (taxe1Rate / 100);
+        var taxe2Montant = sousTotal * (taxe2Rate / 100);
+        var totalFinal = sousTotal + taxe1Montant + taxe2Montant;
+
+        resultLabelTaxe1.textContent = buildTaxLabel(inputTaxe1Nom.value, taxe1Rate, "Taxe 1");
+        resultLabelTaxe2.textContent = buildTaxLabel(inputTaxe2Nom.value, taxe2Rate, "Taxe 2");
+
+        resultSousTotal.textContent = toCurrency(sousTotal);
+        resultTps.textContent = toCurrency(taxe1Montant);
+        resultTvq.textContent = toCurrency(taxe2Montant);
+        resultTotal.textContent = toCurrency(totalFinal);
+
+        boutonCalculer.classList.add("is-calculated");
+        setTimeout(function () {
+          boutonCalculer.classList.remove("is-calculated");
+        }, 450);
+      });
+    })();
+  </script>
+</body>
+</html>
